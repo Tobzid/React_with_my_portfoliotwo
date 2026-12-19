@@ -26,7 +26,9 @@ function App() {
   useEffect(() => {
     if (window.location.pathname.startsWith('/admin')) return;
 
-    fetch('/api/track', {
+    const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+fetch(`${API_BASE}/api/track`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
