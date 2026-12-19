@@ -10,8 +10,6 @@ import ChatWidget from './components/ChatApp/ChatWidget';
 import CustomerChatWidget from './components/CustomerChatWidget/CustomerChatWidget';
 import LiveAvailabilitySection from './components/LiveAvailability/LiveAvailabilitySection';
 import EnquiryForm from './components/EnquiryForm/EnquiryForm';
-//import AdminLogin from './components/AdminChat/AdminLogin';
-//import AdminDashboard from './components/AdminChat/AdminDashboard';
 
 
 function App() {
@@ -82,18 +80,7 @@ function App() {
       {floatingCustomerChat}
     </>
   );
-
-  const AdminDashboardElement = (
-    <div style={{ padding: '2rem 1rem', minHeight: '100vh', background: '#f4f6f8' }}>
-      {isAuthenticated || localStorage.getItem('adminToken') ? (
-        <AdminDashboard onLogout={handleLogout} />
-      ) : (
-        <Navigate to="/admin/login" replace />
-      )}
-    </div>
-  );
-
-  return (
+return (
     <Routes>
       {/* Public Website Route */}
       <Route path="/" element={MainLandingPage} />
@@ -103,16 +90,13 @@ function App() {
         path="/admin/login"
         element={
           <div style={{ padding: '2rem 1rem', minHeight: '100vh', background: '#f4f6f8' }}>
-            <AdminLogin onLoginSuccess={() => setIsAuthenticated(true)} />
-          </div>
+</div>
         }
       />
 
       {/* Admin Dashboard (Protected Routes) */}
-      <Route path="/admin" element={AdminDashboardElement} />
-      <Route path="/admin/dashboard" element={AdminDashboardElement} />
 
-      {/* Catch-all Wildcard */}
+{/* Catch-all Wildcard */}
       <Route path="*" element={MainLandingPage} />
     </Routes>
   );
