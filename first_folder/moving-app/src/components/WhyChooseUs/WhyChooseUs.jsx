@@ -61,7 +61,7 @@ function WhyChooseUs() {
         {/* Section Header */}
         <div className="why-choose-header">
           <span className="why-tag">The Real Advantage</span>
-          <h2 className="why-main-title">Why Choose Coastal Moving Services</h2>
+          <h2 className="why-main-title">Why Choose MovesToMake Moving Services</h2>
           <p className="why-description">
             We eliminated the stress, hidden fees, and uncertainty of moving with transparent pricing and dedicated care.
           </p>

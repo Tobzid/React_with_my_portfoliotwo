@@ -9,9 +9,11 @@ function ChatWidget() {
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [sessionId, setSessionId] = useState('');
+  const [customerName, setCustomerName] = useState('');
+  const [isNamedSet, setIsNamedSet] = useState(false);
   const messagesEndRef = useRef(null);
 
-  // 1. Generate or retrieve unique Session ID for visitor
+  // 1. Generate or retrieve unique Session ID and Name from localStorage
   useEffect(() => {
     let existingId = localStorage.getItem('coastal_chat_session');
     if (!existingId) {
@@ -19,6 +21,12 @@ function ChatWidget() {
       localStorage.setItem('coastal_chat_session', existingId);
     }
     setSessionId(existingId);
+
+    const savedName = localStorage.getItem('coastal_customer_name');
+    if (savedName) {
+      setCustomerName(savedName);
+      setIsNamedSet(true);
+    }
   }, []);
 
   // 2. Listen to real-time message stream from Firebase for this session
@@ -57,6 +65,22 @@ function ChatWidget() {
     }
   }, [messages, isOpen]);
 
+  // Handle saving customer name on first prompt
+  const handleNameSubmit = (e) => {
+    e.preventDefault();
+    if (!customerName.trim()) return;
+    localStorage.setItem('coastal_customer_name', customerName.trim());
+    setIsNamedSet(true);
+
+    // Also update metadata in Firebase with the customer name
+    const metaRef = ref(db, `chats/${sessionId}/meta`);
+    set(metaRef, {
+      customerName: customerName.trim(),
+      updatedAt: Date.now(),
+      status: 'active'
+    });
+  };
+
   // 3. Send User Message to Firebase
   const handleSendMessage = (e) => {
     e.preventDefault();
@@ -68,6 +92,7 @@ function ChatWidget() {
 
     set(newMsgRef, {
       sender: 'user',
+      senderName: customerName,
       text: inputValue.trim(),
       timestamp: Date.now(),
       time: timeString
@@ -76,6 +101,7 @@ function ChatWidget() {
     // Update metadata for Admin list preview
     const metaRef = ref(db, `chats/${sessionId}/meta`);
     set(metaRef, {
+      customerName: customerName,
       lastMessage: inputValue.trim(),
       updatedAt: Date.now(),
       status: 'active'
@@ -113,30 +139,51 @@ function ChatWidget() {
             </button>
           </div>
 
-          <div className="chat-body">
-            {messages.map((msg) => (
-              <div 
-                key={msg.id} 
-                className={`message-bubble-wrapper ${msg.sender === 'user' ? 'user-msg' : 'admin-msg'}`}
-              >
-                <div className="message-bubble">{msg.text}</div>
-                <span className="message-time">{msg.time}</span>
+          {!isNamedSet ? (
+            <div className="chat-body name-prompt-body" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%' }}>
+              <p style={{ marginBottom: '10px', fontSize: '14px', color: '#333' }}>Please enter your name so our moving agents know who they are chatting with:</p>
+              <form onSubmit={handleNameSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <input
+                  type="text"
+                  placeholder="Your Full Name..."
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}
+                  required
+                />
+                <button type="submit" style={{ padding: '10px', background: '#007bff', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+                  Start Chat
+                </button>
+              </form>
+            </div>
+          ) : (
+            <>
+              <div className="chat-body">
+                {messages.map((msg) => (
+                  <div 
+                    key={msg.id} 
+                    className={`message-bubble-wrapper ${msg.sender === 'user' ? 'user-msg' : 'admin-msg'}`}
+                  >
+                    <div className="message-bubble">{msg.text}</div>
+                    <span className="message-time">{msg.time}</span>
+                  </div>
+                ))}
+                <div ref={messagesEndRef} />
               </div>
-            ))}
-            <div ref={messagesEndRef} />
-          </div>
 
-          <form className="chat-footer" onSubmit={handleSendMessage}>
-            <input
-              type="text"
-              placeholder="Ask about rates, dates, or packing..."
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-            />
-            <button type="submit" disabled={!inputValue.trim()}>
-              <FaPaperPlane />
-            </button>
-          </form>
+              <form className="chat-footer" onSubmit={handleSendMessage}>
+                <input
+                  type="text"
+                  placeholder="Ask about rates, dates, or packing..."
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                />
+                <button type="submit" disabled={!inputValue.trim()}>
+                  <FaPaperPlane />
+                </button>
+              </form>
+            </>
+          )}
         </div>
       )}
     </div>

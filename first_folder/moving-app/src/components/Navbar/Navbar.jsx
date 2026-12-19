@@ -2,19 +2,38 @@ import { useState } from 'react';
 import { FaBars, FaTimes, FaPhoneAlt } from 'react-icons/fa';
 import './Navbar.css';
 
+
+
 function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
 
   const toggleMenu = () => setIsOpen(!isOpen);
   const closeMenu = () => setIsOpen(false);
 
+  // Helper handler for smooth scrolling to quote calculator
+  const handleQuoteClick = (e) => {
+    e.preventDefault();
+    closeMenu();
+
+    const targetElement = document.getElementById('quote-calculator');
+    if (targetElement) {
+      targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      console.error("Element with id 'quote-calculator' not found on page.");
+    }
+  };
+
   return (
     <header className="navbar-header">
       <div className="navbar-container">
         {/* Brand Logo */}
-        <a href="#home" className="navbar-logo" onClick={closeMenu}>
-          Coastal<span>Movers</span>
-        </a>
+        {/* <a href="#home" className="navbar-logo" onClick={closeMenu}>
+          MOVES<span>TO MAKE</span>
+        </a> */}
+        <img className='companyLogo'
+      src="/images/moves2makelogo.png"
+      alt="Moves2Make logo"
+    />
 
         {/* Desktop Links */}
         <nav className="nav-menu-desktop">
@@ -29,8 +48,9 @@ function Navbar() {
           <a href="tel:15857171210" className="phone-btn">
             <FaPhoneAlt /> 8587171210
           </a>
-          <a href="#contact" className="quote-btn">
-            Get Quote
+          {/* Desktop Quote Button */}
+          <a href="#quote-calculator" onClick={handleQuoteClick} className="quote-btn">
+            Get a Free Quote
           </a>
         </div>
 
@@ -65,7 +85,8 @@ function Navbar() {
           <a href="tel:15857171210" className="phone-btn">
             <FaPhoneAlt /> Call +1 (585) 717-1210
           </a>
-          <a href="#contact" onClick={closeMenu} className="quote-btn">
+          {/* Mobile Quote Button */}
+          <a href="#quote-calculator" onClick={handleQuoteClick} className="quote-btn">
             Get a Free Quote
           </a>
         </div>

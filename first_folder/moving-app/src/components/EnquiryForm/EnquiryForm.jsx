@@ -52,7 +52,7 @@ const EnquiryForm = () => {
   };
 
   return (
-    <div className="enquiry-container">
+    <div id="quote-calculator" style={{ scrollBehavior: 'smooth' }} className="enquiry-container">
       <h2>Get a Quote / Send an Enquiry</h2>
       {status.success && <p className="enquiry-success">Message sent to our team successfully!</p>}
       {status.error && <p className="enquiry-error">{status.error}</p>}

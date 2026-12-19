@@ -1,0 +1,393 @@
+.availability-section {
+  background-color: #0f172a;
+  color: #f8fafc;
+  padding: 4.5rem 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.availability-container {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* Header */
+.availability-header {
+  text-align: center;
+  max-width: 720px;
+  margin: 0 auto 2.75rem auto;
+}
+
+.availability-tag {
+  display: inline-block;
+  background: rgba(255, 90, 54, 0.14);
+  color: #ff5a36;
+  border: 1px solid rgba(255, 90, 54, 0.35);
+  padding: 0.38rem 0.9rem;
+  border-radius: 20px;
+  font-size: 0.9375rem; /* 15px */
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.85rem;
+}
+
+.availability-title {
+  font-size: 2.15rem; /* ~34.4px */
+  font-weight: 800;
+  line-height: 1.22;
+  color: #f8fafc;
+  margin: 0 0 0.75rem 0;
+  letter-spacing: -0.02em;
+}
+
+.availability-title span {
+  color: #ff5a36;
+}
+
+.availability-subtitle {
+  font-size: 1.0625rem; /* 17px */
+  line-height: 1.6;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+/* Main Card */
+.availability-card {
+  background: #1e293b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.28);
+}
+
+/* Step 1: Date Picker Row */
+.availability-date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.availability-date-row .availability-label {
+  margin-bottom: 0;
+}
+
+.availability-label {
+  font-size: 1.0625rem; /* 17px */
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0 0 0.9rem 0;
+}
+
+.availability-date-input {
+  background: #0f172a;
+  color: #f8fafc;
+  color-scheme: dark;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  padding: 0.7rem 0.95rem;
+  font-size: 1.0625rem; /* 17px */
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.availability-date-input:focus {
+  outline: none;
+  border-color: #ff5a36;
+  box-shadow: 0 0 0 3px rgba(255, 90, 54, 0.2);
+}
+
+/* Step 2: Time Slots Grid */
+.availability-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.15rem;
+}
+
+.slot-option-btn {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 1.25rem 1.15rem;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.slot-option-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: #ff5a36;
+}
+
+.slot-option-btn:focus-visible {
+  outline: 3px solid #ff5a36;
+  outline-offset: 2px;
+}
+
+.slot-option-btn.is-selected {
+  border-color: #ff5a36;
+  background: rgba(255, 90, 54, 0.14);
+}
+
+.slot-option-btn.is-unavailable {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background: rgba(15, 23, 42, 0.65);
+}
+
+.slot-name {
+  font-size: 1.125rem; /* 18px */
+  font-weight: 800;
+  color: #f8fafc;
+  line-height: 1.3;
+}
+
+.slot-hours {
+  font-size: 1.0625rem; /* 17px */
+  font-weight: 600;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.slot-spots {
+  font-size: 1rem; /* 16px */
+  font-weight: 700;
+  color: #4ade80;
+  margin-top: 0.2rem;
+}
+
+.slot-option-btn.is-unavailable .slot-spots {
+  color: #f87171;
+}
+
+/* Status & Error Banners */
+.availability-status {
+  font-size: 1rem; /* 16px */
+  color: #cbd5e1;
+  margin: 0;
+}
+
+.availability-error {
+  font-size: 1rem; /* 16px */
+  line-height: 1.5;
+  color: #fca5a5;
+  background: rgba(220, 38, 38, 0.15);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  padding: 0.75rem 0.95rem;
+  border-radius: 8px;
+  margin: 0 0 1rem 0;
+}
+
+/* Step 3: Selected Slot Reservation Panel */
+.slot-booking-panel {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.slot-booking-title {
+  font-size: 1.2rem; /* ~19.2px */
+  font-weight: 800;
+  line-height: 1.35;
+  color: #f8fafc;
+  margin: 0 0 1rem 0;
+}
+
+.slot-booking-form {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9rem;
+}
+
+.slot-booking-form input {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  padding: 0.75rem 0.95rem;
+  font-size: 1.0625rem; /* 17px */
+  line-height: 1.4;
+  font-family: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.slot-booking-form input::placeholder {
+  color: #94a3b8;
+}
+
+.slot-booking-form input:focus {
+  outline: none;
+  border-color: #ff5a36;
+  box-shadow: 0 0 0 3px rgba(255, 90, 54, 0.2);
+}
+
+.slot-reserve-btn {
+  grid-column: 1 / -1;
+  background: #ff5a36;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.85rem 1.25rem;
+  font-size: 1.0625rem; /* 17px */
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.slot-reserve-btn:hover:not(:disabled) {
+  background: #e04825;
+  transform: translateY(-1px);
+}
+
+.slot-reserve-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.slot-booking-success {
+  font-size: 1rem; /* 16px */
+  line-height: 1.5;
+  color: #86efac;
+  background: rgba(22, 163, 74, 0.18);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  padding: 0.75rem 0.95rem;
+  border-radius: 8px;
+  margin: 0 0 1rem 0;
+}
+
+/* 1. Large Tablets / Small Laptops */
+@media (max-width: 1200px) {
+  .availability-section {
+    padding: 4rem 1.5rem;
+  }
+
+  .availability-card {
+    padding: 1.75rem;
+  }
+
+  .availability-slots-grid {
+    gap: 1rem;
+  }
+}
+
+/* 2. Tablets */
+@media (max-width: 992px) {
+  .availability-header {
+    margin-bottom: 2.25rem;
+  }
+
+  .availability-title {
+    font-size: 1.9rem; /* ~30.4px */
+  }
+
+  .availability-subtitle {
+    font-size: 1.0625rem; /* 17px */
+  }
+
+  .availability-slots-grid,
+  .slot-booking-form {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+}
+
+/* 3. Mobile Landscape / Large Phones */
+@media (max-width: 650px) {
+  .availability-section {
+    padding: 3.25rem 1.15rem;
+  }
+
+  .availability-header {
+    margin-bottom: 1.85rem;
+  }
+
+  .availability-title {
+    font-size: 1.7rem; /* ~27.2px */
+  }
+
+  .availability-subtitle,
+  .availability-label,
+  .availability-date-input,
+  .slot-name,
+  .slot-hours,
+  .slot-spots,
+  .slot-booking-form input,
+  .slot-reserve-btn {
+    font-size: 1rem; /* 16px */
+  }
+
+  .availability-card {
+    padding: 1.35rem;
+  }
+
+  .availability-date-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .availability-date-input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .slot-option-btn {
+    padding: 1.1rem 1rem;
+  }
+
+  .slot-booking-title {
+    font-size: 1.125rem; /* 18px */
+  }
+}
+
+/* 4. iPhone 6 / Standard Small Mobile */
+@media (max-width: 375px) {
+  .availability-section {
+    padding: 2.75rem 0.95rem;
+  }
+
+  .availability-tag {
+    font-size: 0.9375rem; /* 15px */
+    padding: 0.3rem 0.7rem;
+  }
+
+  .availability-title {
+    font-size: 1.55rem; /* ~24.8px */
+  }
+
+  .availability-subtitle,
+  .availability-label,
+  .availability-date-input,
+  .slot-name,
+  .slot-hours,
+  .slot-spots,
+  .slot-booking-form input,
+  .slot-reserve-btn,
+  .availability-status,
+  .availability-error,
+  .slot-booking-success {
+    font-size: 1rem; /* 16px */
+  }
+
+  .availability-card {
+    padding: 1.15rem;
+  }
+
+  .slot-booking-title {
+    font-size: 1.0625rem; /* 17px */
+  }
+
+  .slot-reserve-btn {
+    padding: 0.8rem 1rem;
+  }
+}

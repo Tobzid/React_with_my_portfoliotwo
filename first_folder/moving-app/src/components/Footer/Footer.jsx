@@ -36,14 +36,14 @@ function Footer() {
         {/* Column 1: Company Branding & Credentials */}
         <div className="footer-col brand-col">
           <a href="#home" className="footer-logo">
-            Coastal<span>Movers</span>
+            Moves2<span>Makes</span>
           </a>
           <p className="brand-desc">
             Premium, stress-free residential and commercial moving services. Fully credentialed, background-checked crews dedicated to keeping your belongings safe.
           </p>
           <div className="license-info">
-            <span><strong>USDOT:</strong> 3829104</span>
-            <span><strong>MC:</strong> 1092831</span>
+            <span><strong>USDOT:</strong> 125546</span>
+            <span><strong>MC:</strong>5553672</span>
           </div>
         </div>
 

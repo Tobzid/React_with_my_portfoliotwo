@@ -7,8 +7,8 @@ function FirstSection() {
     fromZip: '',
     toZip: '',
     moveSize: '1-bedroom',
-    moveDate: '',
-    phone: ''
+    phone: '',
+    email: ''
   });
 
   const [submitted, setSubmitted] = useState(false);
@@ -17,10 +17,28 @@ function FirstSection() {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setSubmitted(true);
-  };
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  try {
+    const response = await fetch('https://react-with-my-portfoliotwo.onrender.com/api/enquiry', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(formData),
+    });
+
+    if (response.ok) {
+      setSubmitted(true);
+    } else {
+      alert('Failed to send quote request. Please try again.');
+    }
+  } catch (error) {
+    console.error('Error submitting form:', error);
+    alert('An error occurred. Please try again later.');
+  }
+};
 
   return (
     <section className="about-stats-section" id="about">
@@ -48,7 +66,7 @@ function FirstSection() {
           </ul>
 
           <div className="stats-actions">
-            <a href="#contact" className="btn-primary">
+            <a href="#quote-calculator" className="btn-primary">
               Get a Free Quote <FaArrowRight />
             </a>
             <a href="tel:15857171210" className="btn-secondary">
@@ -58,8 +76,7 @@ function FirstSection() {
         </div>
 
         {/* RIGHT PART: Quick Free Quote Form */}
-        <div className="stats-right">
-          <div className="quote-rating-card">
+        <div className="stats-right"><div className="quote-rating-card">
             
             {/* Header Block */}
             <div className="form-card-header">
@@ -108,31 +125,64 @@ function FirstSection() {
                 </div>
 
                 <div className="input-group">
-  <label htmlFor="moveSize">Move Type & Size</label>
-  <select
-    id="moveSize"
-    name="moveSize"
-    value={formData.moveSize}
-    onChange={handleChange}
-  >
-    <optgroup label="Local Residential">
-      <option value="studio">Studio Apartment</option>
-      <option value="1-bedroom">1 Bedroom Home</option>
-      <option value="2-bedroom">2 Bedroom Home</option>
-      <option value="3-plus-bedroom">3+ Bedroom House</option>
-    </optgroup>
-    
-    <optgroup label="Specialized Solutions">
-      <option value="longdistance">Long-Distance / Interstate</option>
-      <option value="commercial">Commercial / Office Move</option>
-      <option value="packing">Packing & Crating Service Only</option>
-    </optgroup>
-  </select>
-</div>
+                  <label htmlFor="moveSize">Move Type & Size</label>
+                  <select
+                    id="moveSize"
+                    name="moveSize"
+                    value={formData.moveSize}
+                    onChange={handleChange}
+                  >
+                    <optgroup label="Local Residential">
+                      <option value="studio">Studio Apartment</option>
+                      <option value="1-bedroom">1 Bedroom Home</option>
+                      <option value="2-bedroom">2 Bedroom Home</option>
+                      <option value="3-plus-bedroom">3+ Bedroom House</option>
+                    </optgroup>
+                    
+                    <optgroup label="Specialized Solutions">
+                      <option value="longdistance">Long-Distance / Interstate</option>
+                      <option value="commercial">Commercial / Office Move</option>
+                      <option value="packing">Packing & Crating Service Only</option>
+                    </optgroup>
+                  </select>
+                </div>
+
+                {/* Added Contact Fields so you can call/email them */}
+                <div className="form-grid">
+                  <div className="input-group">
+                    <label htmlFor="phone">Phone Number</label>
+                    <input
+                      type="tel"
+                      id="phone"
+                      name="phone"
+                      placeholder="(555) 000-0000"
+                      required
+                      value={formData.phone}
+                      onChange={handleChange}
+                    />
+                  </div>
+
+                  <div className="input-group">
+                    <label htmlFor="email">Email Address</label>
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      placeholder="name@example.com"
+                      required
+                      value={formData.email}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
 
                 <button type="submit" className="form-submit-btn">
-                  <FaTruck /> Calculate Estimated Cost
+                  <FaTruck /> Reveal My Free Estimate
                 </button>
+
+                <p className="quote-micro-copy">
+                  🔒 100% Free & Secure. No spam. We'll call to confirm exact details and lock in your rate.
+                </p>
               </form>
             ) : (
               <div className="quote-success-box">
@@ -149,8 +199,7 @@ function FirstSection() {
               </div>
             )}
 
-          </div>
-        </div>
+          </div>        </div>
 
       </div>
     </section>
