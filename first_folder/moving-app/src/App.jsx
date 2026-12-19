@@ -10,8 +10,8 @@ import ChatWidget from './components/ChatApp/ChatWidget';
 import CustomerChatWidget from './components/CustomerChatWidget/CustomerChatWidget';
 import LiveAvailabilitySection from './components/LiveAvailability/LiveAvailabilitySection';
 import EnquiryForm from './components/EnquiryForm/EnquiryForm';
-import AdminLogin from './components/AdminChat/AdminLogin';
-import AdminDashboard from './components/AdminChat/AdminDashboard';
+//import AdminLogin from './components/AdminChat/AdminLogin';
+//import AdminDashboard from './components/AdminChat/AdminDashboard';
 
 
 function App() {
