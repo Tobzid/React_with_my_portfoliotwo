@@ -40,9 +40,10 @@ export default function LiveAvailabilitySection({ onSelectSlot }) {
       setBookingError("");
 
       try {
-        const res = await fetch(
-          `/api/availability?date=${encodeURIComponent(selectedDate)}`
-        );
+        const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const res = await fetch(
+  `${API_BASE}/api/availability?date=${encodeURIComponent(selectedDate)}`
+);
         const contentType = res.headers.get("content-type") || "";
         if (!res.ok || !contentType.includes("application/json")) {
           throw new Error("Unable to load live time slots right now.");
