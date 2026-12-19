@@ -1,11 +1,22 @@
 import { useEffect, useState } from "react";
 import "./LiveAvailabilitySection.css";
 
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
 const TIME_SLOTS = [
   { id: "morning", label: "Morning Window", hours: "8:00 AM – 12:00 PM" },
   { id: "afternoon", label: "Afternoon Window", hours: "12:30 PM – 4:30 PM" },
   { id: "evening", label: "Evening Window", hours: "5:00 PM – 8:00 PM" },
 ];
+
+function getLocalTomorrowISO() {
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const year = tomorrow.getFullYear();
+  const month = String(tomorrow.getMonth() + 1).padStart(2, "0");
+  const day = String(tomorrow.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
 
 export default function LiveAvailabilitySection({ onSelectSlot }) {
   const [selectedDate, setSelectedDate] = useState("");
@@ -23,9 +34,7 @@ export default function LiveAvailabilitySection({ onSelectSlot }) {
   const [bookingError, setBookingError] = useState("");
 
   useEffect(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    setSelectedDate(tomorrow.toISOString().split("T")[0]);
+    setSelectedDate(getLocalTomorrowISO());
   }, []);
 
   useEffect(() => {
@@ -40,10 +49,9 @@ export default function LiveAvailabilitySection({ onSelectSlot }) {
       setBookingError("");
 
       try {
-        const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
-const res = await fetch(
-  `${API_BASE}/api/availability?date=${encodeURIComponent(selectedDate)}`
-);
+        const res = await fetch(
+          `${API_BASE}/api/availability?date=${encodeURIComponent(selectedDate)}`
+        );
         const contentType = res.headers.get("content-type") || "";
         if (!res.ok || !contentType.includes("application/json")) {
           throw new Error("Unable to load live time slots right now.");
@@ -94,7 +102,7 @@ const res = await fetch(
     setBookingError("");
 
     try {
-      const res = await fetch("/api/enquiry", {
+      const res = await fetch(`${API_BASE}/api/enquiry`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -107,7 +115,10 @@ const res = await fetch(
         }),
       });
 
-      const data = await res.json();
+      const contentType = res.headers.get("content-type") || "";
+      const data = contentType.includes("application/json")
+        ? await res.json()
+        : {};
       if (!res.ok || !data.success) {
         throw new Error(data.message || "Could not reserve this slot.");
       }
