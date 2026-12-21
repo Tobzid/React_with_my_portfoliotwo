@@ -67,7 +67,7 @@ function Navbar() {
       <aside className={`mobile-drawer ${isOpen ? 'open' : ''}`}>
         <div className="drawer-header">
           <a href="#home" className="navbar-logo" onClick={closeMenu}>
-            Coastal<span>Movers</span>
+            Moves2<span>Makes</span>
           </a>
           <button className="close-btn" onClick={closeMenu} aria-label="Close menu">
             <FaTimes />
