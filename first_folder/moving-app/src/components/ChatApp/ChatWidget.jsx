@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { FaComments, FaPaperPlane, FaTimes, FaUserTie } from 'react-icons/fa';
 import { db } from '../firebase';
-import { ref, push, onValue, set, update } from 'firebase/database';
+import { ref, push, onValue, update } from 'firebase/database';
 import './ChatWidget.css';
 
 function ChatWidget() {
@@ -12,6 +12,7 @@ function ChatWidget() {
   const [customerName, setCustomerName] = useState('');
   const [isNamedSet, setIsNamedSet] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [sending, setSending] = useState(false);
   const messagesEndRef = useRef(null);
 
   // 1. Generate or retrieve unique Session ID and Name from localStorage
@@ -58,9 +59,9 @@ function ChatWidget() {
           ]);
         }
       },
-      (error) => {
-        console.error('Customer chat listener error:', error);
-        setSendError('Unable to load chat history.');
+      (err) => {
+        console.error('Chat listener error:', err);
+        setSendError('Could not load chat messages. Check connection or rules.');
       }
     );
 
@@ -93,8 +94,8 @@ function ChatWidget() {
         status: 'active',
       });
     } catch (err) {
-      console.error('Failed to save customer chat metadata:', err);
-      setSendError('Could not connect to chat server. Please try again.');
+      console.error('Failed to save customer name:', err);
+      setSendError('Could not connect to chat. Check connection or rules.');
     }
   };
 
@@ -102,9 +103,13 @@ function ChatWidget() {
   const handleSendMessage = async (e) => {
     e.preventDefault();
     const text = inputValue.trim();
-    if (!text || !sessionId) return;
+    if (!text || !sessionId || sending) return;
 
-    const cleanName = (customerName || localStorage.getItem('coastal_customer_name') || 'Visitor').trim();
+    const cleanName = (
+      customerName ||
+      localStorage.getItem('coastal_customer_name') ||
+      'Visitor'
+    ).trim();
     const now = Date.now();
     const timeString = new Date(now).toLocaleTimeString([], {
       hour: '2-digit',
@@ -112,11 +117,12 @@ function ChatWidget() {
     });
 
     setSendError('');
+    setSending(true);
 
     try {
       const chatRef = ref(db, `chats/${sessionId}/messages`);
       const newMsgRef = push(chatRef);
-      await set(newMsgRef, {
+      await update(newMsgRef, {
         sender: 'user',
         senderName: cleanName,
         text,
@@ -134,8 +140,10 @@ function ChatWidget() {
 
       setInputValue('');
     } catch (err) {
-      console.error('Failed to send customer message:', err);
-      setSendError('Message failed to send. Check connection or permissions.');
+      console.error('Firebase write failed:', err?.code, err?.message, err);
+      setSendError('Message failed to send. Check connection or rules.');
+    } finally {
+      setSending(false);
     }
   };
 
@@ -160,10 +168,15 @@ function ChatWidget() {
               </div>
               <div>
                 <h4 className="chat-admin-name">Move Dispatch Agent</h4>
-                <span className="chat-status-text">Online | Typical reply &lt; 2 min</span>
+                <span className="chat-status-text">
+                  Online | Typical reply &lt; 2 min
+                </span>
               </div>
             </div>
-            <button className="chat-close-btn" onClick={() => setIsOpen(false)}>
+            <button
+              className="chat-close-btn"
+              onClick={() => setIsOpen(false)}
+            >
               <FaTimes />
             </button>
           </div>
@@ -179,19 +192,45 @@ function ChatWidget() {
                 height: '100%',
               }}
             >
-              <p style={{ marginBottom: '10px', fontSize: '14px', color: '#333' }}>
-                Please enter your name so our moving agents know who they are chatting with:
+              <p
+                style={{
+                  marginBottom: '10px',
+                  fontSize: '14px',
+                  color: '#333',
+                }}
+              >
+                Please enter your name so our moving agents know who they are
+                chatting with:
               </p>
+              {sendError && (
+                <p
+                  style={{
+                    color: '#b00020',
+                    fontSize: '12px',
+                    marginBottom: '8px',
+                  }}
+                >
+                  {sendError}
+                </p>
+              )}
               <form
                 onSubmit={handleNameSubmit}
-                style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
               >
                 <input
                   type="text"
                   placeholder="Your Full Name..."
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}
+                  style={{
+                    padding: '10px',
+                    borderRadius: '4px',
+                    border: '1px solid #ccc',
+                  }}
                   required
                 />
                 <button
@@ -213,7 +252,13 @@ function ChatWidget() {
             <>
               <div className="chat-body">
                 {sendError && (
-                  <div style={{ color: '#b00020', fontSize: '12px', marginBottom: '8px' }}>
+                  <div
+                    style={{
+                      color: '#b00020',
+                      fontSize: '12px',
+                      marginBottom: '8px',
+                    }}
+                  >
                     {sendError}
                   </div>
                 )}
@@ -221,7 +266,9 @@ function ChatWidget() {
                   <div
                     key={msg.id}
                     className={`message-bubble-wrapper ${
-                      msg.sender === 'user' ? 'user-msg' : 'admin-msg'
+                      msg.sender === 'user' || msg.sender === 'customer'
+                        ? 'user-msg'
+                        : 'admin-msg'
                     }`}
                   >
                     <div className="message-bubble">{msg.text}</div>
@@ -238,7 +285,7 @@ function ChatWidget() {
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                 />
-                <button type="submit" disabled={!inputValue.trim()}>
+                <button type="submit" disabled={!inputValue.trim() || sending}>
                   <FaPaperPlane />
                 </button>
               </form>
