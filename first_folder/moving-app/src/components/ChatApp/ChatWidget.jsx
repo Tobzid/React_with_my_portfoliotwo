@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { FaComments, FaPaperPlane, FaTimes, FaUserTie } from 'react-icons/fa';
-import { db } from "../firebase";
-import { ref, push, onValue, set } from 'firebase/database';
+import { db } from '../firebase';
+import { ref, push, onValue, set, update } from 'firebase/database';
 import './ChatWidget.css';
 
 function ChatWidget() {
@@ -11,20 +11,21 @@ function ChatWidget() {
   const [sessionId, setSessionId] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [isNamedSet, setIsNamedSet] = useState(false);
+  const [sendError, setSendError] = useState('');
   const messagesEndRef = useRef(null);
 
   // 1. Generate or retrieve unique Session ID and Name from localStorage
   useEffect(() => {
     let existingId = localStorage.getItem('coastal_chat_session');
     if (!existingId) {
-      existingId = 'session_' + Math.random().toString(36).substr(2, 9);
+      existingId = 'session_' + Math.random().toString(36).slice(2, 11);
       localStorage.setItem('coastal_chat_session', existingId);
     }
     setSessionId(existingId);
 
     const savedName = localStorage.getItem('coastal_customer_name');
-    if (savedName) {
-      setCustomerName(savedName);
+    if (savedName && savedName.trim()) {
+      setCustomerName(savedName.trim());
       setIsNamedSet(true);
     }
   }, []);
@@ -34,26 +35,34 @@ function ChatWidget() {
     if (!sessionId) return;
 
     const chatRef = ref(db, `chats/${sessionId}/messages`);
-    const unsubscribe = onValue(chatRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        const loadedMessages = Object.keys(data).map((key) => ({
-          id: key,
-          ...data[key]
-        }));
-        setMessages(loadedMessages);
-      } else {
-        // First-time auto-welcome message
-        setMessages([
-          {
-            id: 'welcome',
-            sender: 'admin',
-            text: 'Hello! 👋 Welcome to Coastal Moving Services. How can we help with your upcoming move today?',
-            time: 'Just now'
-          }
-        ]);
+    const unsubscribe = onValue(
+      chatRef,
+      (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          const loadedMessages = Object.keys(data)
+            .map((key) => ({
+              id: key,
+              ...data[key],
+            }))
+            .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+          setMessages(loadedMessages);
+        } else {
+          setMessages([
+            {
+              id: 'welcome',
+              sender: 'admin',
+              text: 'Hello! 👋 Welcome to Coastal Moving Services. How can we help with your upcoming move today?',
+              time: 'Just now',
+            },
+          ]);
+        }
+      },
+      (error) => {
+        console.error('Customer chat listener error:', error);
+        setSendError('Unable to load chat history.');
       }
-    });
+    );
 
     return () => unsubscribe();
   }, [sessionId]);
@@ -66,53 +75,73 @@ function ChatWidget() {
   }, [messages, isOpen]);
 
   // Handle saving customer name on first prompt
-  const handleNameSubmit = (e) => {
+  const handleNameSubmit = async (e) => {
     e.preventDefault();
-    if (!customerName.trim()) return;
-    localStorage.setItem('coastal_customer_name', customerName.trim());
+    const cleanName = customerName.trim();
+    if (!cleanName || !sessionId) return;
+
+    setSendError('');
+    localStorage.setItem('coastal_customer_name', cleanName);
+    setCustomerName(cleanName);
     setIsNamedSet(true);
 
-    // Also update metadata in Firebase with the customer name
-    const metaRef = ref(db, `chats/${sessionId}/meta`);
-    set(metaRef, {
-      customerName: customerName.trim(),
-      updatedAt: Date.now(),
-      status: 'active'
-    });
+    try {
+      const metaRef = ref(db, `chats/${sessionId}/meta`);
+      await update(metaRef, {
+        customerName: cleanName,
+        updatedAt: Date.now(),
+        status: 'active',
+      });
+    } catch (err) {
+      console.error('Failed to save customer chat metadata:', err);
+      setSendError('Could not connect to chat server. Please try again.');
+    }
   };
 
   // 3. Send User Message to Firebase
-  const handleSendMessage = (e) => {
+  const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!inputValue.trim() || !sessionId) return;
+    const text = inputValue.trim();
+    if (!text || !sessionId) return;
 
-    const chatRef = ref(db, `chats/${sessionId}/messages`);
-    const newMsgRef = push(chatRef);
-    const timeString = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    set(newMsgRef, {
-      sender: 'user',
-      senderName: customerName,
-      text: inputValue.trim(),
-      timestamp: Date.now(),
-      time: timeString
+    const cleanName = (customerName || localStorage.getItem('coastal_customer_name') || 'Visitor').trim();
+    const now = Date.now();
+    const timeString = new Date(now).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
     });
 
-    // Update metadata for Admin list preview
-    const metaRef = ref(db, `chats/${sessionId}/meta`);
-    set(metaRef, {
-      customerName: customerName,
-      lastMessage: inputValue.trim(),
-      updatedAt: Date.now(),
-      status: 'active'
-    });
+    setSendError('');
 
-    setInputValue('');
+    try {
+      const chatRef = ref(db, `chats/${sessionId}/messages`);
+      const newMsgRef = push(chatRef);
+      await set(newMsgRef, {
+        sender: 'user',
+        senderName: cleanName,
+        text,
+        timestamp: now,
+        time: timeString,
+      });
+
+      const metaRef = ref(db, `chats/${sessionId}/meta`);
+      await update(metaRef, {
+        customerName: cleanName,
+        lastMessage: text,
+        updatedAt: now,
+        status: 'active',
+      });
+
+      setInputValue('');
+    } catch (err) {
+      console.error('Failed to send customer message:', err);
+      setSendError('Message failed to send. Check connection or permissions.');
+    }
   };
 
   return (
     <div className="chat-widget-wrapper">
-      <button 
+      <button
         className={`chat-toggle-btn ${isOpen ? 'active' : ''}`}
         onClick={() => setIsOpen(!isOpen)}
         aria-label="Toggle Live Chat"
@@ -140,9 +169,23 @@ function ChatWidget() {
           </div>
 
           {!isNamedSet ? (
-            <div className="chat-body name-prompt-body" style={{ padding: '20px', display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%' }}>
-              <p style={{ marginBottom: '10px', fontSize: '14px', color: '#333' }}>Please enter your name so our moving agents know who they are chatting with:</p>
-              <form onSubmit={handleNameSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div
+              className="chat-body name-prompt-body"
+              style={{
+                padding: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                height: '100%',
+              }}
+            >
+              <p style={{ marginBottom: '10px', fontSize: '14px', color: '#333' }}>
+                Please enter your name so our moving agents know who they are chatting with:
+              </p>
+              <form
+                onSubmit={handleNameSubmit}
+                style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+              >
                 <input
                   type="text"
                   placeholder="Your Full Name..."
@@ -151,7 +194,17 @@ function ChatWidget() {
                   style={{ padding: '10px', borderRadius: '4px', border: '1px solid #ccc' }}
                   required
                 />
-                <button type="submit" style={{ padding: '10px', background: '#007bff', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
+                <button
+                  type="submit"
+                  style={{
+                    padding: '10px',
+                    background: '#007bff',
+                    color: 'white',
+                    border: 'none',
+                    borderRadius: '4px',
+                    cursor: 'pointer',
+                  }}
+                >
                   Start Chat
                 </button>
               </form>
@@ -159,10 +212,17 @@ function ChatWidget() {
           ) : (
             <>
               <div className="chat-body">
+                {sendError && (
+                  <div style={{ color: '#b00020', fontSize: '12px', marginBottom: '8px' }}>
+                    {sendError}
+                  </div>
+                )}
                 {messages.map((msg) => (
-                  <div 
-                    key={msg.id} 
-                    className={`message-bubble-wrapper ${msg.sender === 'user' ? 'user-msg' : 'admin-msg'}`}
+                  <div
+                    key={msg.id}
+                    className={`message-bubble-wrapper ${
+                      msg.sender === 'user' ? 'user-msg' : 'admin-msg'
+                    }`}
                   >
                     <div className="message-bubble">{msg.text}</div>
                     <span className="message-time">{msg.time}</span>
