@@ -2,43 +2,57 @@ import { useState } from 'react';
 import { FaPhoneAlt, FaStar, FaCheckCircle, FaArrowRight, FaShieldAlt, FaCalculator, FaTruck } from 'react-icons/fa';
 import './FirstSection.css';
 
-function FirstSection() {
-  const [formData, setFormData] = useState({
-    fromZip: '',
-    toZip: '',
-    moveSize: '1-bedroom',
-    phone: '',
-    email: ''
-  });
+const API_BASE = (
+  import.meta.env.VITE_API_URL || 'https://react-with-my-portfoliotwo-1.onrender.com'
+).replace(/\/+$/, '');
 
+const INITIAL_FORM_DATA = {
+  fromZip: '',
+  toZip: '',
+  moveSize: '1-bedroom',
+  phone: '',
+  email: '',
+};
+
+function FirstSection() {
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
 
-  try {
-    const response = await fetch('https://react-with-my-portfoliotwo.onrender.com/api/enquiry', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(formData),
-    });
+    try {
+      const response = await fetch(`${API_BASE}/api/enquiry`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      });
 
-    if (response.ok) {
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to send quote request. Please try again.');
+      }
+
       setSubmitted(true);
-    } else {
-      alert('Failed to send quote request. Please try again.');
+      setFormData(INITIAL_FORM_DATA);
+    } catch (err) {
+      console.error('Error submitting form:', err);
+      setError(err.message || 'An error occurred. Please try again later.');
+    } finally {
+      setSubmitting(false);
     }
-  } catch (error) {
-    console.error('Error submitting form:', error);
-    alert('An error occurred. Please try again later.');
-  }
-};
+  };
 
   return (
     <section className="about-stats-section" id="about">
@@ -46,7 +60,6 @@ function FirstSection() {
       <div className="stats-overlay"></div>
 
       <div className="stats-container">
-        
         {/* LEFT PART: Story, Checklist & CTAs */}
         <div className="stats-left">
           <div className="section-badge">
@@ -76,8 +89,8 @@ function FirstSection() {
         </div>
 
         {/* RIGHT PART: Quick Free Quote Form */}
-        <div className="stats-right"><div className="quote-rating-card">
-            
+        <div className="stats-right">
+          <div className="quote-rating-card">
             {/* Header Block */}
             <div className="form-card-header">
               <div className="header-title-group">
@@ -94,6 +107,8 @@ function FirstSection() {
             {/* Interactive Form */}
             {!submitted ? (
               <form className="quick-quote-form" onSubmit={handleSubmit}>
+                {error && <p className="enquiry-error">{error}</p>}
+
                 <div className="form-grid">
                   <div className="input-group">
                     <label htmlFor="fromZip">From (ZIP Code)</label>
@@ -103,6 +118,7 @@ function FirstSection() {
                       name="fromZip"
                       placeholder="e.g. 90210"
                       maxLength="5"
+                      pattern="\d{5}"
                       required
                       value={formData.fromZip}
                       onChange={handleChange}
@@ -117,6 +133,7 @@ function FirstSection() {
                       name="toZip"
                       placeholder="e.g. 10001"
                       maxLength="5"
+                      pattern="\d{5}"
                       required
                       value={formData.toZip}
                       onChange={handleChange}
@@ -138,7 +155,7 @@ function FirstSection() {
                       <option value="2-bedroom">2 Bedroom Home</option>
                       <option value="3-plus-bedroom">3+ Bedroom House</option>
                     </optgroup>
-                    
+
                     <optgroup label="Specialized Solutions">
                       <option value="longdistance">Long-Distance / Interstate</option>
                       <option value="commercial">Commercial / Office Move</option>
@@ -147,7 +164,6 @@ function FirstSection() {
                   </select>
                 </div>
 
-                {/* Added Contact Fields so you can call/email them */}
                 <div className="form-grid">
                   <div className="input-group">
                     <label htmlFor="phone">Phone Number</label>
@@ -176,8 +192,8 @@ function FirstSection() {
                   </div>
                 </div>
 
-                <button type="submit" className="form-submit-btn">
-                  <FaTruck /> Reveal My Free Estimate
+                <button type="submit" disabled={submitting} className="form-submit-btn">
+                  <FaTruck /> {submitting ? 'Sending...' : 'Reveal My Free Estimate'}
                 </button>
 
                 <p className="quote-micro-copy">
@@ -188,19 +204,18 @@ function FirstSection() {
               <div className="quote-success-box">
                 <div className="success-badge">✓</div>
                 <h4>Estimate Request Received!</h4>
-                <p>Our dispatch coordinator is calculating your route rate. We will call you shortly at <strong>{formData.phone}</strong>.</p>
-                <button 
-                  type="button" 
+                <p>Our dispatch coordinator is calculating your route rate and will reach out shortly.</p>
+                <button
+                  type="button"
                   className="reset-form-btn"
                   onClick={() => setSubmitted(false)}
                 >
-                  Edit Details
+                  Submit Another Request
                 </button>
               </div>
             )}
-
-          </div>        </div>
-
+          </div>
+        </div>
       </div>
     </section>
   );

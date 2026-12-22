@@ -31,13 +31,16 @@ const EnquiryForm = () => {
       });
 
       // 2. Send email via your Render backend (/api/enquiry route)
-      const response = await fetch('https://react-with-my-portfoliotwo.onrender.com/api/enquiry', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData),
-      });
+      const API_BASE =
+  import.meta.env.VITE_API_URL || 'https://react-with-my-portfoliotwo-1.onrender.com';
+
+const response = await fetch(`${API_BASE}/api/enquiry`, {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify(formData),
+});
 
       if (!response.ok) {
         throw new Error('Failed to send email via backend server');
