@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import AdminChat from './AdminChat';
 import './AdminDashboard.css';
 
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+const API_BASE = (
+  import.meta.env.VITE_API_URL || 'https://react-with-my-portfoliotwo-1.onrender.com'
+).replace(/\/+$/, '');
 
 export default function AdminDashboard() {
   const [leads, setLeads] = useState([]);
@@ -45,8 +47,8 @@ export default function AdminDashboard() {
         const headers = { Authorization: `Bearer ${token}` };
 
         const [leadsRes, visitorsRes] = await Promise.all([
-          fetch('/api/admin/leads', { headers }),
-          fetch('/api/admin/visitors', { headers }),
+          fetch(`${API_BASE}/api/admin/leads`, { headers }),
+          fetch(`${API_BASE}/api/admin/visitors`, { headers }),
         ]);
 
         if (
@@ -153,20 +155,23 @@ export default function AdminDashboard() {
     setError('');
 
     try {
-      const res = await fetch(`/api/admin/leads/${replyingLead._id}/reply`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          subject: replySubject,
-          replyMessage: replyBody,
-          status: replyStatus,
-        }),
-      });
+      const res = await fetch(
+        `${API_BASE}/api/admin/leads/${replyingLead._id}/reply`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            subject: replySubject,
+            replyMessage: replyBody,
+            status: replyStatus,
+          }),
+        }
+      );
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Could not send reply email');
       }
