@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+const API_BASE = (
+  import.meta.env.VITE_API_URL || 'https://react-with-my-portfoliotwo-1.onrender.com'
+).replace(/\/+$/, '');
 
 export default function AdminLogin({ onLoginSuccess }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
 
     try {
       const response = await fetch(`${API_BASE}/api/admin/login`, {
@@ -20,24 +24,27 @@ export default function AdminLogin({ onLoginSuccess }) {
         body: JSON.stringify({ username, password }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(data.error || 'Login failed');
       }
 
-      // Save the JWT token to local storage
+      if (!data.token) {
+        throw new Error('Login succeeded but no token was returned.');
+      }
+
       localStorage.setItem('adminToken', data.token);
 
-      // Notify parent App component
       if (onLoginSuccess) {
         onLoginSuccess();
       }
 
-      // Automatically redirect to the admin dashboard
       navigate('/admin');
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Login failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -66,8 +73,12 @@ export default function AdminLogin({ onLoginSuccess }) {
             style={{ width: '100%', padding: '8px', boxSizing: 'border-box' }}
           />
         </div>
-        <button type="submit" style={{ width: '100%', padding: '10px', background: '#007bff', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}>
-          Login
+        <button
+          type="submit"
+          disabled={submitting}
+          style={{ width: '100%', padding: '10px', background: '#007bff', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+        >
+          {submitting ? 'Logging in...' : 'Login'}
         </button>
       </form>
     </div>
