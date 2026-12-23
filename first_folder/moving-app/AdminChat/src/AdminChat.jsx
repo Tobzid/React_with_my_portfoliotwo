@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { db } from './firebase';
-import { ref, onValue, push, set } from 'firebase/database';
+import { ref, onValue, push, set, update } from 'firebase/database';
 import './AdminChat.css';
 
 export default function AdminChat({
@@ -13,11 +13,23 @@ export default function AdminChat({
   const [messages, setMessages] = useState([]);
   const [replyText, setReplyText] = useState('');
   const [adminName, setAdminName] = useState('Admin');
+  const [sending, setSending] = useState(false);
+  const [chatError, setChatError] = useState('');
 
   const messagesEndRef = useRef(null);
   const initializedRef = useRef(false);
   const seenMessageIdsRef = useRef(new Set());
   const lastSeenTimestampRef = useRef(Date.now());
+  const selectedSessionIdRef = useRef(null);
+  const onNewCustomerMessageRef = useRef(onNewCustomerMessage);
+
+  useEffect(() => {
+    selectedSessionIdRef.current = selectedSessionId;
+  }, [selectedSessionId]);
+
+  useEffect(() => {
+    onNewCustomerMessageRef.current = onNewCustomerMessage;
+  }, [onNewCustomerMessage]);
 
   // Decode the admin name/username from the JWT token stored on login
   useEffect(() => {
@@ -55,62 +67,71 @@ export default function AdminChat({
   // 1. Listen to all customer chats in Firebase and detect new customer messages
   useEffect(() => {
     const chatsRef = ref(db, 'chats');
-    const unsubscribe = onValue(chatsRef, (snapshot) => {
-      const data = snapshot.val();
-      if (!data) {
-        setChats({});
-        return;
-      }
-
-      setChats(data);
-
-      // Record existing messages on first load so history doesn't trigger false badges
-      if (!initializedRef.current) {
-        Object.entries(data).forEach(([sessionId, sessionObj]) => {
-          const sessionMsgs = sessionObj?.messages || {};
-          Object.entries(sessionMsgs).forEach(([msgId, msg]) => {
-            seenMessageIdsRef.current.add(`${sessionId}:${msgId}`);
-            if (msg?.timestamp && msg.timestamp > lastSeenTimestampRef.current) {
-              lastSeenTimestampRef.current = msg.timestamp;
-            }
-          });
-        });
-        initializedRef.current = true;
-      } else {
-        // Check for newly added customer messages across all sessions
-        Object.entries(data).forEach(([sessionId, sessionObj]) => {
-          const sessionMsgs = sessionObj?.messages || {};
-          Object.entries(sessionMsgs).forEach(([msgId, msg]) => {
-            const compositeKey = `${sessionId}:${msgId}`;
-            if (seenMessageIdsRef.current.has(compositeKey)) return;
-
-            seenMessageIdsRef.current.add(compositeKey);
-            const msgTime = msg?.timestamp || Date.now();
-            const isCustomer = msg?.sender !== 'admin';
-            const isCurrentlyOpen = selectedSessionId === sessionId;
-
-            if (
-              isCustomer &&
-              msgTime >= lastSeenTimestampRef.current - 2000 &&
-              !isCurrentlyOpen &&
-              onNewCustomerMessage
-            ) {
-              onNewCustomerMessage(sessionId);
-            }
-          });
-        });
-      }
-
-      if (!selectedSessionId) {
-        const firstKey = Object.keys(data)[0];
-        if (firstKey) {
-          setSelectedSessionId(firstKey);
+    const unsubscribe = onValue(
+      chatsRef,
+      (snapshot) => {
+        setChatError('');
+        const data = snapshot.val();
+        if (!data) {
+          setChats({});
+          return;
         }
+
+        setChats(data);
+
+        // Record existing messages on first load so history doesn't trigger false badges
+        if (!initializedRef.current) {
+          Object.entries(data).forEach(([sessionId, sessionObj]) => {
+            const sessionMsgs = sessionObj?.messages || {};
+            Object.entries(sessionMsgs).forEach(([msgId, msg]) => {
+              seenMessageIdsRef.current.add(`${sessionId}:${msgId}`);
+              if (msg?.timestamp && msg.timestamp > lastSeenTimestampRef.current) {
+                lastSeenTimestampRef.current = msg.timestamp;
+              }
+            });
+          });
+          initializedRef.current = true;
+        } else {
+          // Check for newly added customer messages across all sessions
+          Object.entries(data).forEach(([sessionId, sessionObj]) => {
+            const sessionMsgs = sessionObj?.messages || {};
+            Object.entries(sessionMsgs).forEach(([msgId, msg]) => {
+              const compositeKey = `${sessionId}:${msgId}`;
+              if (seenMessageIdsRef.current.has(compositeKey)) return;
+
+              seenMessageIdsRef.current.add(compositeKey);
+              const msgTime = msg?.timestamp || Date.now();
+              const isCustomer = msg?.sender !== 'admin';
+              const isCurrentlyOpen = selectedSessionIdRef.current === sessionId;
+
+              if (
+                isCustomer &&
+                msgTime >= lastSeenTimestampRef.current - 2000 &&
+                !isCurrentlyOpen &&
+                onNewCustomerMessageRef.current
+              ) {
+                onNewCustomerMessageRef.current(sessionId);
+              }
+            });
+          });
+        }
+
+        setSelectedSessionId((prev) => {
+          if (prev && data[prev]) return prev;
+          const sortedKeys = Object.keys(data).sort(
+            (a, b) => (data[b]?.meta?.updatedAt || 0) - (data[a]?.meta?.updatedAt || 0)
+          );
+          return sortedKeys[0] || null;
+        });
+      },
+      (err) => {
+        console.error('Admin chats listener error:', err);
+        setChatError('Failed to load customer chats. Check connection or rules.');
       }
-    });
+    );
 
     return () => unsubscribe();
-  }, [selectedSessionId, onNewCustomerMessage]);
+  }, []);
 
   // 2. Listen to messages for the selected session
   useEffect(() => {
@@ -119,26 +140,35 @@ export default function AdminChat({
     lastSeenTimestampRef.current = Date.now();
 
     const messagesRef = ref(db, `chats/${selectedSessionId}/messages`);
-    const unsubscribe = onValue(messagesRef, (snapshot) => {
-      const data = snapshot.val();
-      if (data) {
-        const loadedMessages = Object.keys(data).map((key) => ({
-          id: key,
-          ...data[key],
-        }));
-        setMessages(loadedMessages);
+    const unsubscribe = onValue(
+      messagesRef,
+      (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          const loadedMessages = Object.keys(data)
+            .map((key) => ({
+              id: key,
+              ...data[key],
+            }))
+            .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+          setMessages(loadedMessages);
 
-        // Mark all messages in the active session as seen
-        loadedMessages.forEach((m) => {
-          seenMessageIdsRef.current.add(`${selectedSessionId}:${m.id}`);
-          if (m.timestamp && m.timestamp > lastSeenTimestampRef.current) {
-            lastSeenTimestampRef.current = m.timestamp;
-          }
-        });
-      } else {
-        setMessages([]);
+          // Mark all messages in the active session as seen
+          loadedMessages.forEach((m) => {
+            seenMessageIdsRef.current.add(`${selectedSessionId}:${m.id}`);
+            if (m.timestamp && m.timestamp > lastSeenTimestampRef.current) {
+              lastSeenTimestampRef.current = m.timestamp;
+            }
+          });
+        } else {
+          setMessages([]);
+        }
+      },
+      (err) => {
+        console.error('Admin messages listener error:', err);
+        setChatError('Failed to load messages for this chat.');
       }
-    });
+    );
 
     return () => unsubscribe();
   }, [selectedSessionId]);
@@ -149,34 +179,49 @@ export default function AdminChat({
   }, [messages]);
 
   // 3. Send Reply as the Logged-In Admin
-  const handleSendReply = (e) => {
+  const handleSendReply = async (e) => {
     e.preventDefault();
-    if (!replyText.trim() || !selectedSessionId) return;
+    const text = replyText.trim();
+    if (!text || !selectedSessionId || sending) return;
 
-    const messagesRef = ref(db, `chats/${selectedSessionId}/messages`);
-    const newMsgRef = push(messagesRef);
-    const timeString = new Date().toLocaleTimeString([], {
+    const now = Date.now();
+    const timeString = new Date(now).toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit',
     });
 
-    set(newMsgRef, {
-      sender: 'admin',
-      senderName: adminName,
-      text: replyText.trim(),
-      timestamp: Date.now(),
-      time: timeString,
-    });
+    setSending(true);
+    setChatError('');
 
-    const metaRef = ref(db, `chats/${selectedSessionId}/meta`);
-    set(metaRef, {
-      ...chats[selectedSessionId]?.meta,
-      lastMessage: `${adminName}: ${replyText.trim()}`,
-      updatedAt: Date.now(),
-    });
+    try {
+      const messagesRef = ref(db, `chats/${selectedSessionId}/messages`);
+      const newMsgRef = push(messagesRef);
+      await set(newMsgRef, {
+        sender: 'admin',
+        senderName: adminName,
+        text,
+        timestamp: now,
+        time: timeString,
+      });
 
-    setReplyText('');
+      const metaRef = ref(db, `chats/${selectedSessionId}/meta`);
+      await update(metaRef, {
+        lastMessage: `${adminName}: ${text}`,
+        updatedAt: now,
+      });
+
+      setReplyText('');
+    } catch (err) {
+      console.error('Failed to send admin reply:', err);
+      setChatError('Could not send reply. Check connection or rules.');
+    } finally {
+      setSending(false);
+    }
   };
+
+  const sortedSessionIds = Object.keys(chats).sort(
+    (a, b) => (chats[b]?.meta?.updatedAt || 0) - (chats[a]?.meta?.updatedAt || 0)
+  );
 
   return (
     <div
@@ -208,12 +253,12 @@ export default function AdminChat({
         >
           Customer Inquiries
         </h4>
-        {Object.keys(chats).length === 0 ? (
+        {sortedSessionIds.length === 0 ? (
           <p style={{ padding: '15px', color: '#666', fontSize: '14px' }}>
             No chats available.
           </p>
         ) : (
-          Object.keys(chats).map((sessionId) => {
+          sortedSessionIds.map((sessionId) => {
             const meta = chats[sessionId]?.meta || {};
             const customerName = meta.customerName || 'Anonymous Visitor';
             const lastMsg = meta.lastMessage || 'Started a conversation';
@@ -274,6 +319,20 @@ export default function AdminChat({
 
       {/* Main Chat Area */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        {chatError && (
+          <div
+            style={{
+              padding: '8px 15px',
+              background: '#fde8e8',
+              color: '#9b1c1c',
+              fontSize: '12px',
+              borderBottom: '1px solid #f8b4b4',
+            }}
+          >
+            {chatError}
+          </div>
+        )}
+
         {selectedSessionId && chats[selectedSessionId] ? (
           <>
             <div
@@ -364,6 +423,7 @@ export default function AdminChat({
               />
               <button
                 type="submit"
+                disabled={!replyText.trim() || sending}
                 style={{
                   padding: '10px 20px',
                   background: '#007bff',
@@ -373,7 +433,7 @@ export default function AdminChat({
                   cursor: 'pointer',
                 }}
               >
-                Send
+                {sending ? 'Sending...' : 'Send'}
               </button>
             </form>
           </>
