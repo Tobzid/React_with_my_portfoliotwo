@@ -1,12 +1,21 @@
+.availability-section,
+.availability-section *,
+.availability-section *::before,
+.availability-section *::after {
+  box-sizing: border-box;
+}
+
 .availability-section {
   background-color: #0f172a;
   color: #f8fafc;
   padding: 4.5rem 1.5rem;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-x: clip;
 }
 
 .availability-container {
   max-width: 1180px;
+  min-width: 0;
   margin: 0 auto;
 }
 
@@ -57,6 +66,8 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 16px;
   padding: 2rem;
+  min-width: 0;
+  max-width: 100%;
   box-shadow: 0 18px 36px rgba(0, 0, 0, 0.28);
 }
 
@@ -67,6 +78,7 @@
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
+  min-width: 0;
   padding-bottom: 1.5rem;
   margin-bottom: 1.5rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -74,6 +86,7 @@
 
 .availability-date-row .availability-label {
   margin-bottom: 0;
+  min-width: 0;
 }
 
 .availability-label {
@@ -84,6 +97,13 @@
 }
 
 .availability-date-input {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
   background: #0f172a;
   color: #f8fafc;
   color-scheme: dark;
@@ -96,6 +116,12 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.availability-date-input::-webkit-date-and-time-value {
+  text-align: left;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .availability-date-input:focus {
   outline: none;
   border-color: #ff5a36;
@@ -103,9 +129,13 @@
 }
 
 /* Step 2: Time Slots Grid */
+.availability-slots-block {
+  min-width: 0;
+}
+
 .availability-slots-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.15rem;
 }
 
@@ -115,6 +145,7 @@
   border: 2px solid rgba(255, 255, 255, 0.14);
   border-radius: 12px;
   padding: 1.25rem 1.15rem;
+  min-width: 0;
   text-align: left;
   display: flex;
   flex-direction: column;
@@ -192,6 +223,7 @@
 .slot-booking-panel {
   margin-top: 1.75rem;
   padding-top: 1.5rem;
+  min-width: 0;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
@@ -201,15 +233,18 @@
   line-height: 1.35;
   color: #f8fafc;
   margin: 0 0 1rem 0;
+  overflow-wrap: anywhere;
 }
 
 .slot-booking-form {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.9rem;
 }
 
 .slot-booking-form input {
+  min-width: 0;
+  max-width: 100%;
   background: #0f172a;
   color: #f8fafc;
   border: 1px solid rgba(255, 255, 255, 0.22);
@@ -297,7 +332,7 @@
 
   .availability-slots-grid,
   .slot-booking-form {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.9rem;
   }
 }
@@ -338,7 +373,8 @@
 
   .availability-date-input {
     width: 100%;
-    box-sizing: border-box;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .slot-option-btn {
