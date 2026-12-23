@@ -86,7 +86,7 @@ function Footer() {
               <span>Headquarters & Dispatch Center</span>
             </li>
           </ul>
-          <a href="#contact" className="footer-cta-btn">
+          <a href="#quote-calculator" className="footer-cta-btn">
             Calculate Move Cost
           </a>
         </div>
